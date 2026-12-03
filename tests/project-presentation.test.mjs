@@ -34,3 +34,24 @@ test("date-only and timestamp metadata use the UTC calendar day; INR retains fra
   assert.equal(projectDate(null),"Unspecified");
   assert.equal(projectMoney("48000.50"),"₹48,000.50");
 });
+
+import { milestoneStatusLabel, milestoneStatusTone } from "../src/lib/milestone-status.js";
+
+test("milestone labels and tones use one vocabulary for both portals", () => {
+  assert.equal(milestoneStatusLabel("PENDING"), "Pending");
+  assert.equal(milestoneStatusLabel("IN_PROGRESS"), "In progress");
+  assert.equal(milestoneStatusLabel("SUBMITTED"), "Submitted");
+  assert.equal(milestoneStatusLabel("APPROVED"), "Approved");
+  assert.equal(milestoneStatusLabel("REJECTED"), "Revision requested");
+  assert.equal(milestoneStatusLabel("REVISION_REQUESTED"), "Revision requested");
+  assert.equal(milestoneStatusTone("REJECTED"), milestoneStatusTone("REVISION_REQUESTED"));
+  assert.notEqual(milestoneStatusTone("APPROVED"), milestoneStatusTone("PENDING"));
+  assert.notEqual(milestoneStatusTone("SUBMITTED"), milestoneStatusTone("IN_PROGRESS"));
+});
+
+test("unsupported milestone statuses stay readable instead of borrowing a known label", () => {
+  assert.equal(milestoneStatusLabel("FUNDED_LOCKED"), "Funded locked");
+  assert.equal(milestoneStatusTone("FUNDED_LOCKED"), milestoneStatusTone("NOT_A_STATUS"));
+  assert.notEqual(milestoneStatusTone("FUNDED_LOCKED"), milestoneStatusTone("PENDING"));
+  assert.equal(milestoneStatusTone(null), milestoneStatusTone("NOT_A_STATUS"));
+});

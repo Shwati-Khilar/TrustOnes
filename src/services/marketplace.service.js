@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { AccountInputError } from "@/lib/account-api";
+import { lockProject } from "@/lib/project-lock";
 
 export function fail(status, message) { throw new AccountInputError(message, status); }
 export const money = z.union([z.string(), z.number()]).transform(String)
@@ -24,12 +25,6 @@ const responseSelect = { id:true,kind:true,status:true,version:true,createdAt:tr
   freelancer:{select:person},project:{select:{id:true,title:true,clientId:true,client:{select:person},status:true}},
   offers:{orderBy:{version:"asc"},include:{attachments:revisionFiles}} };
 
-async function lockProject(tx,id) {
-  await tx.$queryRaw`SELECT id FROM projects WHERE id=${id} FOR UPDATE`;
-  const project = await tx.project.findUnique({where:{id}});
-  if(!project) fail(404,"Project unavailable.");
-  return project;
-}
 function owner(project,id) { if(project.clientId!==id) fail(404,"Project unavailable."); }
 function open(project) {
   if(project.status!=="OPEN" || project.freelancerId) fail(409,"Project is closed to offers.");

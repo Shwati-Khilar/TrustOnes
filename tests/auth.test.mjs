@@ -7,6 +7,7 @@ import prismaPackage from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { signInWithGoogle } from "../src/services/google-signin.js";
 import { SessionClient, startFixture } from "./auth-fixture.mjs";
+import { SANDBOX_SECRET, fundMilestoneWithVerifiedPayment } from "./sandbox-funding.mjs";
 
 let fixture, prisma, passwordHash;
 const password = randomBytes(24).toString("hex");
@@ -14,7 +15,7 @@ const emailFor = (id) => id.toLowerCase() + "@example.invalid";
 const client = () => new SessionClient(fixture.origin);
 
 before(async () => {
-  fixture = await startFixture();
+  fixture = await startFixture({ env: { PAYMENT_SANDBOX_SECRET: SANDBOX_SECRET } });
   prisma = new prismaPackage.PrismaClient({ adapter: new PrismaPg({ connectionString: fixture.databaseUrl }) });
   passwordHash = await bcrypt.hash(password, 10);
 });
@@ -302,13 +303,23 @@ test("project assignment, nested milestone operations, simulated funding and fre
   assert.equal((await owner.post(fund, {})).status, 403);
   assert.equal(await prisma.milestoneFunding.count({ where: { milestoneId: milestone.id } }), 0);
   await prisma.user.update({ where: { id: "flowclient" }, data: { emailVerified: true } });
-  const funded = await jsonAt(await owner.post(fund, {}), 200);
-  assert.equal(funded.funding.status, "FUNDED_LOCKED");
-  assert.equal(funded.payment.provider, "SIMULATED");
-  assert.equal(funded.payment.status, "CREATED");
-  assert.equal(funded.milestone.status, "IN_PROGRESS");
-  assert.equal((await owner.post(fund, {})).status, 400);
-  assert.equal(await prisma.paymentTransaction.count({ where: { milestoneFundingId: funded.funding.id } }), 1);
+  // S4.7A: direct funding is retired and must not unlock the milestone.
+  const retired = await owner.post(fund, {});
+  assert.equal(retired.status, 410);
+  assert.equal((await retired.json()).code, "DIRECT_FUNDING_RETIRED");
+  assert.equal(await prisma.milestoneFunding.count({ where: { milestoneId: milestone.id } }), 0);
+
+  // Only a verified sandbox payment may fund and unlock the milestone.
+  const verified = await fundMilestoneWithVerifiedPayment(owner, project.id, milestone.id, "100.00");
+  assert.equal(verified.code, "PAYMENT_VERIFIED");
+  const storedFunding = await prisma.milestoneFunding.findUniqueOrThrow({
+    where: { milestoneId: milestone.id }, include: { payments: true },
+  });
+  assert.equal(storedFunding.status, "FUNDED_LOCKED");
+  assert.equal(storedFunding.payments[0].status, "VERIFIED");
+  assert.equal((await prisma.milestone.findUniqueOrThrow({ where: { id: milestone.id } })).status, "IN_PROGRESS");
+  assert.equal((await owner.post(fund, {})).status, 410);
+  assert.equal(await prisma.paymentTransaction.count({ where: { milestoneFundingId: storedFunding.id } }), 1);
   const history = "/api/freelancer/milestones/" + milestone.id + "/submissions";
   await jsonAt(await worker.post(history, { title: "First preview", previewUrl: "https://example.invalid/preview",
     finalDeliveryUrl: "https://example.invalid/private" }), 201);

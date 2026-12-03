@@ -35,7 +35,7 @@ export default async function ClientProfilePage() {
             Profile
           </p>
 
-          <h1 className="mt-2 text-3xl font-black tracking-[-0.04em] text-[#24130c]">
+          <h1 className="mt-2 text-3xl font-black tracking-[-0.05em] text-[#24130c] sm:text-4xl">
             Your client profile
           </h1>
 

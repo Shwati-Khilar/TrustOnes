@@ -2,10 +2,13 @@
 
 import { use, useEffect, useState } from "react";
 import ProjectOverview from "@/components/client/project/ProjectOverview";
+import MilestonePlanPanel from "@/components/deal-room/MilestonePlanPanel";
 import { projectDate } from "@/lib/project-presentation";
+import { milestoneStatusLabel } from "@/lib/milestone-status";
 
 import CreateMilestoneModal from "@/components/client/project/CreateMilestoneModel";
 import EditMilestonesModel from "@/components/client/project/EditMilestonesModel";
+import MilestoneFundingPanel from "@/components/client/project/MilestoneFundingPanel";
 
 
 export default function ProjectDetailsPage({ params }) {
@@ -34,6 +37,12 @@ export default function ProjectDetailsPage({ params }) {
     useState(false);
 
   const [editingMilestone, setEditingMilestone] = useState(null);
+
+  // Milestone plan state, reported by the shared plan panel.
+  const [planState, setPlanState] = useState({ hasAcknowledged: false });
+
+  // Incremented when a plan acknowledgement materializes milestones.
+  const [milestoneRefresh, setMilestoneRefresh] = useState(0);
 
   useEffect(() => {
     async function fetchProject() {
@@ -68,6 +77,8 @@ export default function ProjectDetailsPage({ params }) {
 
 
   useEffect(() => {
+    let ignore = false;
+
     async function fetchMilestones() {
       try {
         setMilestonesLoading(true);
@@ -77,25 +88,29 @@ export default function ProjectDetailsPage({ params }) {
           `/api/projects/${projectId}/milestones`
         );
 
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
           throw new Error(
-            data.message || "Unable to fetch milestones."
+            data.message || `Unable to fetch milestones (${response.status}).`
           );
         }
 
-        setMilestones(data.milestones);
+        if (!ignore) setMilestones(data.milestones);
       } catch (error) {
         console.error("FETCH_MILESTONES_ERROR", error);
-        setMilestonesError(error.message);
+        if (!ignore) setMilestonesError(error.message);
       } finally {
-        setMilestonesLoading(false);
+        if (!ignore) setMilestonesLoading(false);
       }
     }
 
     fetchMilestones();
-  }, [projectId]);
+
+    return () => {
+      ignore = true;
+    };
+  }, [projectId, milestoneRefresh]);
 
 
 
@@ -155,10 +170,13 @@ export default function ProjectDetailsPage({ params }) {
         }
       );
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.message);
+        throw new Error(
+          data.message ||
+            `Unable to delete milestone (${response.status}).`
+        );
       }
 
       setMilestones((current) =>
@@ -168,44 +186,6 @@ export default function ProjectDetailsPage({ params }) {
       alert(error.message);
     }
   }
-  async function handleFundMilestone(milestoneId) {
-    const confirmed = window.confirm(
-      "Record simulated funding for this milestone? No money will be transferred."
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
-    try {
-      const response = await fetch(
-        `/api/projects/${projectId}/milestones/${milestoneId}/fund`,
-        {
-          method: "POST",
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to fund milestone."
-        );
-      }
-
-      setMilestones((current) =>
-        current.map((milestone) =>
-          milestone.id === milestoneId
-            ? data.milestone
-            : milestone
-        )
-      );
-    } catch (error) {
-      console.error("FUND_MILESTONE_ERROR", error);
-      alert(error.message);
-    }
-  }
-
 
 
   if (loading) {
@@ -244,44 +224,70 @@ export default function ProjectDetailsPage({ params }) {
     <>
       <div className="mx-auto max-w-[1480px]">
         <ProjectOverview project={project} milestones={milestonesLoading ? project.milestones || [] : milestones} onPublish={setProject} cancelling={cancelling} cancelError={cancelError} onCancel={handleCancelProject}/>
+
+          {/* MILESTONE PLAN — the shared deal-room planning surface */}
+
+          {project.freelancerId && (
+            <div className="mt-5">
+              <MilestonePlanPanel
+                projectId={projectId}
+                viewerId={project.clientId}
+                projectStatus={project.status}
+                projectBudget={project.budget}
+                projectDeadline={project.deadline}
+                onPlanChanged={() =>
+                  setMilestoneRefresh((key) => key + 1)
+                }
+                onPlanStateChange={setPlanState}
+              />
+            </div>
+          )}
+
           {/* MILESTONES */}
 
 
-          {(project.status === "ACTIVE" || milestones.length > 0 || milestonesError) && <section id="milestones" className="mt-5 scroll-mt-24 rounded-3xl border border-[#e4d7c9] bg-[#fffdf9] p-5 shadow-sm sm:p-7">
+          {(project.status === "ACTIVE" || milestones.length > 0 || milestonesError) && <section id="milestones" className="mt-5 scroll-mt-24 rounded-[2rem] border border-[#e4d7c9] bg-[#fffdf9] p-5 shadow-sm sm:p-6">
 
             {/* Header */}
 
             <div className="flex flex-wrap items-center justify-between gap-4">
 
               <div>
-                <h2 className="text-2xl font-black tracking-[-0.04em] text-[#24130c]">
+                <h2 className="text-xl font-black tracking-[-0.03em] text-[#24130c]">
                   Milestones
                 </h2>
 
-                <p className="mt-2 text-[#806049]">
+                <p className="mt-1 text-sm text-[#806049]">
                   Plan deliverables against the project budget and track their status.
                 </p>
               </div>
 
               <div className="flex items-center gap-3">
 
-                <span className="rounded-full bg-[#f7efe4] px-4 py-2 text-sm font-bold text-[#6f2e1c]">
+                <span className="rounded-full bg-[#f7efe4] px-3 py-1.5 text-xs font-bold text-[#6f2e1c]">
                   {milestones.length}{" "}
                   {milestones.length === 1
                     ? "Milestone"
                     : "Milestones"}
                 </span>
 
-                {project.status === "ACTIVE" && (
+                {project.status === "ACTIVE" &&
+                  !planState.hasAcknowledged && (
                   <button
                     type="button"
                     onClick={() =>
                       setShowCreateMilestone(true)
                     }
-                    className="rounded-2xl bg-[#6f2e1c] px-5 py-2.5 text-sm font-black text-white transition hover:bg-[#5b2416]"
+                    className="h-11 rounded-2xl bg-[#6f2e1c] px-4 text-sm font-black text-white transition hover:bg-[#5b2416]"
                   >
                     + Create Milestone
                   </button>
+                )}
+
+                {planState.hasAcknowledged && (
+                  <span className="rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-1.5 text-xs font-bold text-[#047857]">
+                    From acknowledged plan
+                  </span>
                 )}
 
               </div>
@@ -336,16 +342,14 @@ export default function ProjectDetailsPage({ params }) {
 
                     const formattedDueDate = projectDate(milestone.dueDate);
 
-                    const formattedMilestoneStatus =
-                      milestone.status.charAt(0) +
+                    const formattedMilestoneStatus = milestoneStatusLabel(
                       milestone.status
-                        .slice(1)
-                        .toLowerCase();
+                    );
 
                     return (
                       <article
                         key={milestone.id}
-                        className="rounded-[1.5rem] border border-[#eadfd2] bg-[#fffaf3] p-6"
+                        className="rounded-[1.5rem] border border-[#eadfd2] bg-[#fffaf3] p-5"
                       >
 
                         <div className="flex items-start justify-between gap-5">
@@ -358,6 +362,12 @@ export default function ProjectDetailsPage({ params }) {
                             <p className="mt-2 text-sm leading-6 text-[#6f5a4c]">
                               {milestone.description}
                             </p>
+
+                            {milestone.planItemId && (
+                              <p className="mt-2 text-xs font-bold text-[#6f2e1c]">
+                                From acknowledged plan
+                              </p>
+                            )}
                           </div>
 
                           <span className="rounded-full border border-[#eadfd2] bg-white px-3 py-2 text-sm font-bold text-[#6f2e1c]">
@@ -366,7 +376,7 @@ export default function ProjectDetailsPage({ params }) {
 
                         </div>
 
-                        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
 
                           <div className="rounded-2xl bg-white p-4">
 
@@ -374,7 +384,7 @@ export default function ProjectDetailsPage({ params }) {
                               Milestone Amount
                             </p>
 
-                            <p className="mt-2 font-black text-[#24130c]">
+                            <p className="mt-1 text-sm font-black text-[#24130c]">
                               ₹{formattedAmount}
                             </p>
 
@@ -386,7 +396,7 @@ export default function ProjectDetailsPage({ params }) {
                               Due Date
                             </p>
 
-                            <p className="mt-2 font-black text-[#24130c]">
+                            <p className="mt-1 text-sm font-black text-[#24130c]">
                               {formattedDueDate}
                             </p>
 
@@ -394,36 +404,40 @@ export default function ProjectDetailsPage({ params }) {
                           </div>
 
                         </div>
-                        <div className="mt-6 flex flex-wrap justify-end gap-3">
+                        <MilestoneFundingPanel
+                          projectId={projectId}
+                          milestone={milestone}
+                          eligible={
+                            project.status === "ACTIVE" &&
+                            Boolean(project.freelancerId) &&
+                            (!milestone.planItemId || planState.hasAcknowledged)
+                          }
+                          onFunded={() => setMilestoneRefresh((key) => key + 1)}
+                        />
 
-                          {milestone.status === "PENDING" && (
+                        <div className="mt-5 flex flex-wrap justify-end gap-3">
+
+                          {milestone.status === "PENDING" &&
+                            !milestone.planItemId &&
+                            !planState.hasAcknowledged && (
                             <button
                               type="button"
-                              onClick={() => handleFundMilestone(milestone.id)}
-                              className="rounded-2xl bg-[#6f2e1c] px-5 py-2.5 text-sm font-black text-white transition hover:bg-[#5b2416]"
+                              onClick={() => setEditingMilestone(milestone)}
+                              className="rounded-2xl border border-[#eadfd2] bg-white px-4 h-11 text-sm font-bold text-[#6f2e1c] transition hover:bg-[#fff7ed]"
                             >
-                              Simulate Funding
+                              Edit
                             </button>
                           )}
 
-                          {milestone.status === "PENDING" && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => setEditingMilestone(milestone)}
-                                className="rounded-2xl border border-[#eadfd2] bg-white px-5 py-2.5 text-sm font-bold text-[#6f2e1c] transition hover:bg-[#fff7ed]"
-                              >
-                                Edit
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteMilestone(milestone.id)}
-                                className="rounded-2xl border border-red-200 bg-white px-5 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50"
-                              >
-                                Delete
-                              </button>
-                            </>
+                          {milestone.status === "PENDING" &&
+                            !milestone.planItemId && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteMilestone(milestone.id)}
+                              className="rounded-2xl border border-red-200 bg-white px-4 h-11 text-sm font-bold text-red-600 transition hover:bg-red-50"
+                            >
+                              Delete
+                            </button>
                           )}
 
                         </div>

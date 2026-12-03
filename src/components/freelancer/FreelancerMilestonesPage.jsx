@@ -15,9 +15,11 @@ import {
   ListChecks,
   MessageSquare,
   ShieldAlert,
+  ShieldCheck,
   UploadCloud,
 } from "lucide-react";
 import FreelancerSubmitWorkModal from "@/components/freelancer/FreelancerSubmitWorkModal";
+import { milestoneStatusLabel, milestoneStatusTone } from "@/lib/milestone-status";
 
 const filters = [
   { label: "All", value: "ALL" },
@@ -29,24 +31,13 @@ const filters = [
 ];
 
 function StatusBadge({ status }) {
-  const normalizedStatus = String(status || "PENDING");
-
-  const styles = {
-    PENDING: "bg-[#f8fafc] text-[#64748b] border-[#e2e8f0]",
-    IN_PROGRESS: "bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]",
-    SUBMITTED: "bg-[#f5f3ff] text-[#6d28d9] border-[#ddd6fe]",
-    REVISION_REQUESTED: "bg-[#fffbeb] text-[#b45309] border-[#fde68a]",
-    APPROVED: "bg-[#ecfdf5] text-[#047857] border-[#a7f3d0]",
-    REJECTED: "bg-[#fffbeb] text-[#b45309] border-[#fde68a]",
-  };
-
   return (
     <span
-      className={`rounded-full border px-3 py-1 text-[11px] font-black uppercase tracking-[0.08em] ${
-        styles[normalizedStatus] || styles.PENDING
-      }`}
+      className={`rounded-full border px-3 py-1 text-[11px] font-black uppercase tracking-[0.08em] ${milestoneStatusTone(
+        status
+      )}`}
     >
-      {normalizedStatus.split("_").join(" ")}
+      {milestoneStatusLabel(status)}
     </span>
   );
 }
@@ -78,10 +69,10 @@ function EmptyState({ title, text }) {
   );
 }
 
+// Submission follows the trusted funding state the API returns, so a funded
+// status shown in the browser can never be manufactured to unlock work.
 function canSubmitMilestone(milestone) {
-  return ["IN_PROGRESS", "REVISION_REQUESTED", "REJECTED"].includes(
-    milestone?.status
-  );
+  return milestone?.workEligible === true;
 }
 
 export default function FreelancerMilestonesPage() {
@@ -387,6 +378,21 @@ export default function FreelancerMilestonesPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <StatusBadge status={milestone.status} />
 
+                            {milestone.planItemId && (
+                              <span className="rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-1 text-[11px] font-black uppercase tracking-[0.08em] text-[#047857]">
+                                From agreed plan
+                              </span>
+                            )}
+
+                            <span
+                              className={`rounded-full border px-3 py-1 text-[11px] font-black uppercase tracking-[0.08em] ${
+                                milestone.fundingTone ||
+                                "border-[#e2e8f0] bg-[#f8fafc] text-[#475569]"
+                              }`}
+                            >
+                              {milestone.fundingLabel || "Awaiting funding"}
+                            </span>
+
                             <span className="rounded-full bg-white px-3 py-1 text-[11px] font-black uppercase tracking-[0.08em] text-[#9b7a64]">
                               {milestone.id}
                             </span>
@@ -422,7 +428,44 @@ export default function FreelancerMilestonesPage() {
                       </div>
                     </div>
 
-                    <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-[#eadfd2] bg-white p-4 md:flex-row md:items-center md:justify-between">
+                    <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-[#eadfd2] bg-[#fffaf3] p-4 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-[#6f2e1c]">
+                          <IndianRupee size={17} />
+                        </div>
+
+                        <div>
+                          <p className="text-xs font-black uppercase tracking-[0.08em] text-[#9b7a64]">
+                            Funding
+                          </p>
+
+                          <p className="mt-1 text-sm leading-6 text-[#7c6858]">
+                            {milestone.fundingDetail ||
+                              "Funding is checked by TrustOnes before work can begin."}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-black ${
+                          milestone.workEligible
+                            ? "border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]"
+                            : "border-[#fde68a] bg-[#fffbeb] text-[#b45309]"
+                        }`}
+                      >
+                        {milestone.workEligible ? (
+                          <>
+                            <ShieldCheck size={14} /> Work can be submitted
+                          </>
+                        ) : (
+                          <>
+                            <ShieldAlert size={14} /> Work blocked until funding is verified
+                          </>
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-[#eadfd2] bg-white p-4 md:flex-row md:items-center md:justify-between">
                       <div className="flex items-center gap-2">
                         <CalendarClock size={16} className="text-[#b45309]" />
 
@@ -491,14 +534,16 @@ export default function FreelancerMilestonesPage() {
               </h2>
 
               <p className="mt-3 text-sm leading-6 text-white/65">
-                Submit work only when the milestone is active or revision has
-                been requested. This protects your proof trail and keeps the
-                project state clean.
+                Submit work only when the client sandbox funding is verified and
+                the milestone is active or revision has been requested. This
+                protects your proof trail and keeps the project state clean.
               </p>
 
               <div className="mt-5 space-y-3">
                 {[
                   "Pending means not started yet",
+                  "Awaiting funding means work is blocked",
+                  "Funded means escrow is locked and work can begin",
                   "In progress means freelancer can work",
                   "Submitted means waiting for client review",
                   "Approved means milestone is completed",

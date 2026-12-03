@@ -1,0 +1,60 @@
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import { requireRole } from "@/lib/permissions";
+import { getClientDealRooms } from "@/services/client-deal-room.service";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request) {
+  try {
+    const session = await getServerSession(authOptions);
+
+    const permission = requireRole(session, ["CLIENT"]);
+
+    if (!permission.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: permission.message,
+        },
+        {
+          status: permission.status,
+        }
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+
+    const data = await getClientDealRooms(session.user.id, {
+      status: searchParams.get("status"),
+      search: searchParams.get("search"),
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Client deal rooms fetched successfully.",
+        data,
+      },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+  } catch (error) {
+    console.error("CLIENT_DEAL_ROOMS_API_ERROR", error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Unable to load deal rooms.",
+      },
+      {
+        status: 500,
+      }
+    );
+  }
+}

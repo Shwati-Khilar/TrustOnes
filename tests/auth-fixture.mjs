@@ -47,7 +47,7 @@ function mailSink(messages) {
   });
 }
 
-export async function startFixture({ beforeMigration } = {}) {
+export async function startFixture({ beforeMigration, env = {} } = {}) {
   const adminUrl = process.env.S1_TEST_PG_URL;
   if (!adminUrl) throw new Error("Set S1_TEST_PG_URL to a disposable PostgreSQL server with CREATEDB permission.");
   const admin = new pg.Client({ connectionString: adminUrl });
@@ -90,8 +90,8 @@ export async function startFixture({ beforeMigration } = {}) {
       env: { ...process.env, NODE_ENV: "production", DATABASE_URL: url.href,
         NEXTAUTH_URL: origin, NEXTAUTH_URL_INTERNAL: origin, NEXT_PUBLIC_APP_URL: origin,
         NEXTAUTH_SECRET: secret, AUTH_SECRET: secret, SMTP_URL: "smtp://127.0.0.1:" + smtpPort,
-        EMAIL_USER: "test@example.invalid", EMAIL_PASS: "", GOOGLE_CLIENT_ID: "fixture",
-        GOOGLE_CLIENT_SECRET: "fixture", NEXT_TELEMETRY_DISABLED: "1" },
+        EMAIL_USER: "test@example.invalid", EMAIL_PASS: "",         GOOGLE_CLIENT_ID: "fixture",
+        GOOGLE_CLIENT_SECRET: "fixture", NEXT_TELEMETRY_DISABLED: "1", ...env },
     });
     closed = once(app, "exit");
     for (let i = 0; i < 100; i++) {

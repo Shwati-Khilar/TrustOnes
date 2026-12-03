@@ -143,7 +143,7 @@ export default function ProjectsPage() {
             Projects
           </p>
 
-          <h1 className="mt-2 text-3xl font-black tracking-[-0.04em] text-[#24130c]">
+          <h1 className="mt-2 text-3xl font-black tracking-[-0.05em] text-[#24130c] sm:text-4xl">
             Your projects
           </h1>
 
@@ -274,7 +274,7 @@ export default function ProjectsPage() {
           {filteredProjects.map((project) => (
             <article
               key={project.id}
-              className="rounded-[2rem] border border-[#eadfd2] bg-white/80 p-6 shadow-sm"
+              className="rounded-[1.7rem] border border-[#eadfd2] bg-white/80 p-5 shadow-sm"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

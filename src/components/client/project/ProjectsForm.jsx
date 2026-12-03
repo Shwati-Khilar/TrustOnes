@@ -79,31 +79,31 @@ export default function ProjectsForm() {
   }
 
   return (
-    <div className="max-w-full mx-auto">
+    <div className="mx-auto max-w-[1480px] space-y-5">
 
-      <div className="mb-8">
-        <p className="uppercase tracking-[0.3em] text-[#A77442] text-sm font-semibold">
+      <div>
+        <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#7c6858]">
           PROJECT CREATION
         </p>
 
-        <h1 className="text-3xl md:text-4xl font-bold text-[#2B1A12] mt-2">
+        <h1 className="mt-2 text-3xl font-black tracking-[-0.05em] text-[#24130c] sm:text-4xl">
           Create a new project
         </h1>
 
-        <p className="text-[#9C6A3D] mt-4 text-lg">
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#7c6858]">
           Describe your project clearly so freelancers can send better
           proposals.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
 
         <form
           onSubmit={handleSubmit}
-          className="xl:col-span-2 bg-white rounded-3xl border border-[#E9D8C8] p-6"
+          className="xl:col-span-2 rounded-[2rem] border border-[#eadfd2] bg-white/80 p-6 shadow-sm"
         >
 
-          <h2 className="text-2xl font-semibold mb-8 text-[#2B1A12]">
+          <h2 className="mb-5 text-xl font-black tracking-[-0.03em] text-[#24130c]">
             Project Information
           </h2>
 
@@ -115,7 +115,7 @@ export default function ProjectsForm() {
 
           {/* Title */}
           <div className="mb-6">
-            <label htmlFor="project-title" className="block mb-2 font-medium text-[#2B1A12]">
+            <label htmlFor="project-title" className="block mb-1.5 text-sm font-bold text-[#5d4536]">
               Project Title
             </label>
 
@@ -126,13 +126,13 @@ export default function ProjectsForm() {
               required
               maxLength={120}
               placeholder="Example: Build an Ecommerce Website"
-              className="w-full rounded-xl border border-[#E9D8C8] px-5 py-4 outline-none focus:border-[#8B5A2B]"
+              className="w-full rounded-xl border border-[#eadfd2] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#6f2e1c]"
             />
           </div>
 
           {/* Description */}
           <div className="mb-6">
-            <label htmlFor="project-description" className="block mb-2 font-medium text-[#2B1A12]">
+            <label htmlFor="project-description" className="block mb-1.5 text-sm font-bold text-[#5d4536]">
               Description
             </label>
 
@@ -143,16 +143,16 @@ export default function ProjectsForm() {
               onChange={handleChange}
               required
               placeholder="Describe the work, requirements and deliverables…"
-              className="w-full rounded-xl border border-[#E9D8C8] px-5 py-4 resize-y outline-none focus:border-[#8B5A2B]"
+              className="w-full resize-y rounded-xl border border-[#eadfd2] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#6f2e1c]"
             />
           </div>
 
           <p id="description-help" className="-mt-4 mb-5 text-xs text-[#715c4d]">Use headings, lists or emphasis to structure your brief. Set the project deadline in the date field.</p>
           {/* Category / Budget / Deadline */}
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid gap-4 md:grid-cols-3">
 
             <div>
-              <label htmlFor="project-category" className="block mb-2 font-medium text-[#2B1A12]">
+              <label htmlFor="project-category" className="block mb-1.5 text-sm font-bold text-[#5d4536]">
                 Category
               </label>
 
@@ -161,7 +161,7 @@ export default function ProjectsForm() {
                 value={formData.category}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-[#E9D8C8] px-4 py-4 outline-none focus:border-[#8B5A2B]"
+                className="w-full rounded-xl border border-[#eadfd2] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#6f2e1c]"
               >
                 <option value="">Choose</option>
                 <option value="Development">Development</option>
@@ -174,7 +174,7 @@ export default function ProjectsForm() {
             </div>
 
             <div>
-              <label htmlFor="project-budget" className="block mb-2 font-medium text-[#2B1A12]">
+              <label htmlFor="project-budget" className="block mb-1.5 text-sm font-bold text-[#5d4536]">
                 Budget (₹)
               </label>
 
@@ -186,12 +186,12 @@ export default function ProjectsForm() {
                 required
                 min="0.01" step="0.01"
                 placeholder="5000"
-                className="w-full rounded-xl border border-[#E9D8C8] px-4 py-4 outline-none focus:border-[#8B5A2B]"
+                className="w-full rounded-xl border border-[#eadfd2] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#6f2e1c]"
               />
             </div>
 
             <div>
-              <label htmlFor="project-deadline" className="block mb-2 font-medium text-[#2B1A12]">
+              <label htmlFor="project-deadline" className="block mb-1.5 text-sm font-bold text-[#5d4536]">
                 Deadline
               </label>
 
@@ -201,28 +201,28 @@ export default function ProjectsForm() {
                 value={formData.deadline}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-[#E9D8C8] px-4 py-4 outline-none focus:border-[#8B5A2B]"
+                className="w-full rounded-xl border border-[#eadfd2] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#6f2e1c]"
               />
             </div>
 
           </div>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <label>Project visibility<select name="visibility" className="mt-2 w-full rounded-xl border p-3" value={formData.visibility} onChange={handleChange}>
+            <label className="text-sm font-bold text-[#5d4536]">Project visibility<select name="visibility" className="mt-1.5 w-full rounded-xl border border-[#eadfd2] bg-white px-3.5 py-2.5 text-sm" value={formData.visibility} onChange={handleChange}>
               <option value="PRIVATE">Private invitations</option><option value="PUBLIC">Public discovery</option>
             </select></label>
-            <label>Required skills<input name="skills" placeholder="Design, React" value={formData.skills} onChange={handleChange} className="mt-2 w-full rounded-xl border p-3" /></label>
+            <label className="text-sm font-bold text-[#5d4536]">Required skills<input name="skills" placeholder="Design, React" value={formData.skills} onChange={handleChange} className="mt-1.5 w-full rounded-xl border border-[#eadfd2] bg-white px-3.5 py-2.5 text-sm" /></label>
           </div>
           <EvidencePicker selection={selection} brief disabled={submitting}/>
             <p className="mt-3 text-sm">New projects are drafts until you publish them.</p>
           {/* Buttons */}
-          <div className="flex justify-end gap-4 mt-10">
+          <div className="flex justify-end gap-3 mt-6">
 
             <button
               type="button"
               onClick={handleCancel}
               disabled={submitting}
-              className="px-8 py-4 rounded-xl border border-[#D8C2AF] text-[#24130c] disabled:opacity-50"
+              className="inline-flex h-11 items-center justify-center rounded-xl border border-[#eadfd2] px-5 text-sm font-black text-[#6f2e1c] transition hover:bg-[#fff7ed] disabled:opacity-50"
             >
               Cancel
             </button>
@@ -230,7 +230,7 @@ export default function ProjectsForm() {
             <button
               type="submit"
               disabled={submitting}
-              className="px-8 py-4 rounded-xl bg-[#6f2e1c] text-white hover:bg-[#73471F] disabled:opacity-60 disabled:cursor-not-allowed"
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-[#6f2e1c] px-5 text-sm font-black text-white transition hover:bg-[#5b2416] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Creating..." : "Create Project"}
             </button>

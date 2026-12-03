@@ -75,7 +75,7 @@ export default function NotificationsPage() {
             Notifications
           </p>
 
-          <h1 className="mt-2 text-3xl font-black tracking-[-0.04em] text-[#24130c]">
+          <h1 className="mt-2 text-3xl font-black tracking-[-0.05em] text-[#24130c] sm:text-4xl">
             Stay updated on your projects
           </h1>
 
@@ -100,7 +100,7 @@ export default function NotificationsPage() {
         <section className="rounded-[2rem] border border-[#eadfd2] bg-white/80 p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-[#24130c]">
+              <h2 className="text-xl font-black tracking-[-0.03em] text-[#24130c]">
                 Notification centre
               </h2>
 
@@ -195,7 +195,7 @@ export default function NotificationsPage() {
         <div className="space-y-6">
           <div className="rounded-[2rem] border border-[#eadfd2] bg-[#fffaf3] p-6 shadow-sm">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-black text-[#24130c]">
+              <h2 className="text-xl font-black tracking-[-0.03em] text-[#24130c]">
                 Alert types
               </h2>
 

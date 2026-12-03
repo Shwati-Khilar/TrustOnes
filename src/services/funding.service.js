@@ -1,207 +1,77 @@
 import { prisma } from "@/lib/prisma";
+import { AccountInputError } from "@/lib/account-api";
+import { assertFundingClient } from "@/lib/funding-eligibility";
+
+// S4.7A: the legacy direct-funding path is retired.
+//
+// It used to write FUNDED_LOCKED escrow, a CREATED payment and an IN_PROGRESS
+// milestone with no provider order and no verification, which unlocked work
+// without a payment ever being verified. The route is kept so existing callers
+// receive a clear answer, but there is deliberately no write path here: this
+// function only checks who is asking and then refuses.
+export const DIRECT_FUNDING_RETIRED = {
+  success: false,
+  status: 410,
+  code: "DIRECT_FUNDING_RETIRED",
+  message:
+    "Direct funding has been retired. Fund the milestone through the sandbox payment order and verification flow.",
+};
+
+function notFound() {
+  return {
+    success: false,
+    status: 404,
+    code: "MILESTONE_NOT_FOUND",
+    message: "Milestone not found.",
+  };
+}
 
 export async function fundMilestone(clientId, projectId, milestoneId) {
   try {
-    const result = await prisma.$transaction(async (tx) => {
+    if (
+      typeof projectId !== "string" ||
+      !projectId ||
+      typeof milestoneId !== "string" ||
+      !milestoneId
+    ) {
+      return notFound();
+    }
 
-      // Find milestone
-      const milestone = await tx.milestone.findFirst({
-        where: {
-          id: milestoneId,
-          projectId,
-        },
-
-        include: {
-          project: true,
-        },
-      });
-
-      if (!milestone) {
-        throw new Error("MILESTONE_NOT_FOUND");
-      }
-
-      // Security check
-      if (milestone.project.clientId !== clientId) {
-        throw new Error("FORBIDDEN");
-      }
-
-      // Project must be active
-      if (milestone.project.status !== "ACTIVE") {
-        throw new Error("PROJECT_NOT_ACTIVE");
-      }
-
-
-      // Milestone must still be pending
-      if (milestone.status !== "PENDING") {
-        throw new Error("INVALID_MILESTONE_STATUS");
-      }
-
-      // Freelancer must exist
-      if (!milestone.project.freelancerId) {
-        throw new Error("NO_FREELANCER_ASSIGNED");
-      }
-
-      // Funding must not already exist
-      const existingFunding =
-        await tx.milestoneFunding.findUnique({
-          where: {
-            milestoneId,
-          },
-        });
-
-      if (existingFunding) {
-        throw new Error("ALREADY_FUNDED");
-      }
-
-      const amount = Number(milestone.amount);
-
-      const platformFee = Number(
-        (amount * 0.10).toFixed(2)
-      );
-
-      const freelancerReceivable =
-        amount - platformFee;
-
-      // Create escrow record
-      const funding =
-        await tx.milestoneFunding.create({
-          data: {
-            milestoneId,
-
-            clientId,
-
-            freelancerId:
-              milestone.project.freelancerId,
-
-            amount,
-
-            platformFee,
-
-            freelancerReceivable,
-
-            status: "FUNDED_LOCKED",
-
-            fundedAt: new Date(),
-          },
-        });
-
-      // Create payment record
-      const payment =
-        await tx.paymentTransaction.create({
-          data: {
-            milestoneFundingId: funding.id,
-
-            clientId,
-
-            amount,
-
-            provider: "SIMULATED",
-
-            status: "CREATED",
-          },
-        });
-
-      // Move milestone forward
-      const updatedMilestone =
-        await tx.milestone.update({
-          where: {
-            id: milestoneId,
-          },
-          data: {
-            status: "IN_PROGRESS",
-          },
-        });
-
-      return {
-        funding,
-        payment,
-        milestone: updatedMilestone,
-      };
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { id: true, clientId: true },
     });
 
-    return {
-      success: true,
-      status: 200,
-      message: "Simulated funding recorded.",
+    if (!project) return notFound();
 
-      funding: {
-        ...result.funding,
-        amount: result.funding.amount.toString(),
-        platformFee:
-          result.funding.platformFee.toString(),
-        freelancerReceivable:
-          result.funding.freelancerReceivable.toString(),
-      },
+    // Only the owning client ever gets as far as the retirement notice; other
+    // participants and strangers are refused exactly as before.
+    assertFundingClient(project, clientId);
 
-      payment: {
-        ...result.payment,
-        amount: result.payment.amount.toString(),
-      },
+    const milestone = await prisma.milestone.findFirst({
+      where: { id: milestoneId, projectId },
+      select: { id: true },
+    });
 
-      milestone: {
-        ...result.milestone,
-        amount: result.milestone.amount.toString(),
-      },
-    };
+    if (!milestone) return notFound();
+
+    return DIRECT_FUNDING_RETIRED;
   } catch (error) {
-
-    if (error.message === "MILESTONE_NOT_FOUND") {
+    if (error instanceof AccountInputError) {
       return {
         success: false,
-        status: 404,
-        message: "Milestone not found.",
+        status: error.status,
+        code: error.fundingCode || "FUNDING_REJECTED",
+        message: error.message,
       };
     }
 
-    if (error.message === "FORBIDDEN") {
-      return {
-        success: false,
-        status: 403,
-        message: "You are not allowed to fund this milestone.",
-      };
-    }
-
-    if (error.message === "PROJECT_NOT_ACTIVE") {
-      return {
-        success: false,
-        status: 400,
-        message: "Project must be active.",
-      };
-    }
-
-    if (error.message === "INVALID_MILESTONE_STATUS") {
-      return {
-        success: false,
-        status: 400,
-        message: "Only pending milestones can be funded.",
-      };
-    }
-
-    if (error.message === "NO_FREELANCER_ASSIGNED") {
-      return {
-        success: false,
-        status: 400,
-        message: "No freelancer has been assigned.",
-      };
-    }
-
-    if (error.message === "ALREADY_FUNDED") {
-      return {
-        success: false,
-        status: 409,
-        message: "Milestone has already been funded.",
-      };
-    }
-
-    console.error(
-      "FUND_MILESTONE_SERVICE_ERROR",
-      error
-    );
-
+    console.error("RETIRED_DIRECT_FUNDING_ERROR", error);
     return {
       success: false,
-      status: 500,
-      message: "Unable to fund milestone.",
+      status: 503,
+      code: "FUNDING_UNAVAILABLE",
+      message: "Funding is unavailable right now. Try again.",
     };
   }
 }

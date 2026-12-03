@@ -68,7 +68,7 @@ function SelectField({ title, value, onChange, options, disabled }) {
         aria-label={title}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-2 w-full rounded-2xl border border-[#eadfd2] bg-white px-4 py-3 text-sm font-semibold text-[#24130c] outline-none focus:border-[#6f2e1c]"
+        className="mt-2 h-12 w-full rounded-2xl border border-[#eadfd2] bg-white px-4 text-sm font-semibold text-[#24130c] outline-none focus:border-[#6f2e1c]"
       >
         {options.map((option) => {
           const item =
@@ -242,7 +242,7 @@ export default function SettingsPage() {
           Settings
         </p>
 
-        <h1 className="mt-2 text-3xl font-black tracking-[-0.04em] text-[#24130c]">
+        <h1 className="mt-2 text-3xl font-black tracking-[-0.05em] text-[#24130c] sm:text-4xl">
           Control your account and workspace
         </h1>
 
@@ -261,7 +261,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="min-w-0">
-                <h2 className="truncate text-lg font-black text-[#24130c]">
+                <h2 className="truncate text-xl font-black tracking-[-0.03em] text-[#24130c]">
                   {user?.name || "Client account"}
                 </h2>
 
@@ -324,7 +324,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="rounded-[2rem] border border-[#eadfd2] bg-[#fffaf3] p-6 shadow-sm">
-            <h2 className="text-lg font-black text-[#24130c]">Session</h2>
+            <h2 className="text-xl font-black tracking-[-0.03em] text-[#24130c]">Session</h2>
 
             <p className="mt-1 text-sm font-semibold text-[#7c6858]">
               Sign out of this browser when you are done.
@@ -344,7 +344,7 @@ export default function SettingsPage() {
 
         <div className="space-y-6">
           <div className="rounded-[2rem] border border-[#eadfd2] bg-white/80 p-6 shadow-sm">
-            <h2 className="text-lg font-black text-[#24130c]">
+            <h2 className="text-xl font-black tracking-[-0.03em] text-[#24130c]">
               Quick settings
             </h2>
 
@@ -383,7 +383,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="rounded-[2rem] border border-[#eadfd2] bg-white/80 p-6 shadow-sm">
-            <h2 className="text-lg font-black text-[#24130c]">
+            <h2 className="text-xl font-black tracking-[-0.03em] text-[#24130c]">
               Account preferences
             </h2>
 
@@ -436,7 +436,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="rounded-[2rem] border border-[#eadfd2] bg-white/80 p-6 shadow-sm">
-            <h2 className="text-lg font-black text-[#24130c]">
+            <h2 className="text-xl font-black tracking-[-0.03em] text-[#24130c]">
               Notification preferences
             </h2>
 

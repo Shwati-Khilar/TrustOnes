@@ -1,4 +1,5 @@
 import { projectDate, formatCurrency } from "@/lib/project-presentation";
+import { fundingView } from "@/lib/funding-presentation";
 import { prisma } from "@/lib/prisma";
 
 const ALLOWED_STATUSES = [
@@ -46,10 +47,17 @@ function mapStatusForFrontend(status) {
     REJECTED: "REVISION_REQUESTED",
   };
 
-  return map[status] || "PENDING";
+  return map[status] || status;
 }
 
-function getNextAction(status) {
+function getNextAction(status, funding) {
+  // The milestone alone cannot say whether work may start: an unfunded stage is
+  // still blocked, so the funding record decides the next action first.
+  if (!funding.workUnlocked) {
+    if (status === "PENDING") return "Waiting for client funding";
+    return "Waiting for funding verification";
+  }
+
   const actions = {
     PENDING: "Start milestone work",
     IN_PROGRESS: "Submit completed work",
@@ -62,6 +70,23 @@ function getNextAction(status) {
 }
 
 function mapMilestone(milestone) {
+  const funding = milestone.funding
+    ? {
+        status: milestone.funding.status,
+        amount: Number(milestone.funding.amount || 0),
+        amountDisplay: formatCurrency(milestone.funding.amount),
+        platformFee: Number(milestone.funding.platformFee || 0),
+        freelancerReceivable: Number(milestone.funding.freelancerReceivable || 0),
+        freelancerReceivableDisplay: formatCurrency(milestone.funding.freelancerReceivable),
+        payments: (milestone.funding.payments || []).map((payment) => ({
+          status: payment.status,
+          hasProviderOrder: Boolean(payment.providerOrderId),
+        })),
+      }
+    : null;
+
+  const view = fundingView({ status: milestone.status, funding });
+
   return {
     id: milestone.id,
     title: milestone.title,
@@ -73,7 +98,15 @@ function mapMilestone(milestone) {
     due: formatDue(milestone.dueDate),
     status: mapStatusForFrontend(milestone.status),
     rawStatus: milestone.status,
-    nextAction: getNextAction(milestone.status),
+    planItemId: milestone.planItemId,
+    funding,
+    fundingState: view.stage,
+    fundingLabel: view.label,
+    fundingDetail: view.detail,
+    fundingTone: view.tone,
+    workUnlocked: view.workUnlocked,
+    workEligible: view.canSubmit,
+    nextAction: getNextAction(milestone.status, view),
     createdAt: milestone.createdAt.toISOString(),
     updatedAt: milestone.updatedAt.toISOString(),
 
@@ -176,8 +209,21 @@ export async function getFreelancerMilestones(freelancerId, filters = {}) {
         amount: true,
         dueDate: true,
         status: true,
+        planItemId: true,
         createdAt: true,
         updatedAt: true,
+        funding: {
+          select: {
+            status: true,
+            amount: true,
+            platformFee: true,
+            freelancerReceivable: true,
+            payments: {
+              orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+              select: { status: true, providerOrderId: true },
+            },
+          },
+        },
         project: {
           select: {
             id: true,
