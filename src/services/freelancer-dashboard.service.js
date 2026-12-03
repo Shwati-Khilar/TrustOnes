@@ -31,13 +31,13 @@ function formatDue(value) {
 function mapMilestoneStatus(status) {
   const statusMap = {
     PENDING: "PENDING",
-    IN_PROGRESS: "ACTIVE",
+    IN_PROGRESS: "IN_PROGRESS",
     SUBMITTED: "SUBMITTED",
     APPROVED: "APPROVED",
     REJECTED: "REVISION_REQUESTED",
   };
 
-  return statusMap[status] || "PENDING";
+  return statusMap[status] || status;
 }
 
 function getNextAction(milestones) {

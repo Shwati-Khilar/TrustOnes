@@ -1,6 +1,10 @@
 "use client";
 
 import ProjectDescription from "@/components/marketplace/ProjectDescription";
+import MilestonePlanPanel from "@/components/deal-room/MilestonePlanPanel";
+import FreelancerSubmitWorkModal from "@/components/freelancer/FreelancerSubmitWorkModal";
+import { projectDate } from "@/lib/project-presentation";
+import { milestoneStatusLabel } from "@/lib/milestone-status";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -16,6 +20,7 @@ import {
   ShieldCheck,
   UploadCloud,
   UserRound,
+  X,
 } from "lucide-react";
 
 function StatusBadge({ status }) {
@@ -29,6 +34,7 @@ function StatusBadge({ status }) {
     SUBMITTED: "bg-[#f5f3ff] text-[#6d28d9] border-[#ddd6fe]",
     APPROVED: "bg-[#ecfdf5] text-[#047857] border-[#a7f3d0]",
     REVISION_REQUESTED: "bg-[#fffbeb] text-[#b45309] border-[#fde68a]",
+    REJECTED: "bg-[#fffbeb] text-[#b45309] border-[#fde68a]",
   };
 
   const normalizedStatus = String(status || "PENDING");
@@ -39,7 +45,7 @@ function StatusBadge({ status }) {
         styles[normalizedStatus] || styles.PENDING
       }`}
     >
-      {normalizedStatus.split("_").join(" ")}
+      {milestoneStatusLabel(normalizedStatus)}
     </span>
   );
 }
@@ -81,6 +87,16 @@ export default function FreelancerDealRoomDetail({ projectId }) {
   });
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  // Bumped after a plan acknowledgement so the materialized milestones reload.
+  const [reloadKey, setReloadKey] = useState(0);
+  // Milestone whose details are open in the read-only dialog.
+  const [detailMilestone, setDetailMilestone] = useState(null);
+  // Milestone the freelancer tried to dispute; the dispute backend does not exist yet.
+  const [disputeNotice, setDisputeNotice] = useState(null);
+  // Milestone being submitted through the shared secure submission modal.
+  const [submitMilestone, setSubmitMilestone] = useState(null);
+  const [submitModalOpen, setSubmitModalOpen] = useState(false);
+  const [submitNotice, setSubmitNotice] = useState(null);
 
   useEffect(() => {
     let ignore = false;
@@ -125,7 +141,62 @@ export default function FreelancerDealRoomDetail({ projectId }) {
     return () => {
       ignore = true;
     };
-  }, [projectId]);
+  }, [projectId, reloadKey]);
+
+  useEffect(() => {
+    if (!detailMilestone) return undefined;
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") setDetailMilestone(null);
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [detailMilestone]);
+
+  const canSubmitMilestone = (milestone) =>
+    ["IN_PROGRESS", "REVISION_REQUESTED", "REJECTED"].includes(
+      milestone?.status
+    );
+
+  function openSubmitModal(milestone) {
+    if (!canSubmitMilestone(milestone)) {
+      setSubmitNotice({
+        type: "error",
+        text: "Only in-progress or revision-requested milestones can be submitted.",
+      });
+      return;
+    }
+
+    setSubmitNotice(null);
+    setSubmitMilestone(milestone);
+    setSubmitModalOpen(true);
+  }
+
+  function openFirstSubmitableMilestone() {
+    const milestone = (detailData.dealRoom?.milestones || []).find(
+      canSubmitMilestone
+    );
+
+    if (!milestone) {
+      setSubmitNotice({
+        type: "error",
+        text: "No milestone is ready for submission. A milestone must be in progress or have revision requested.",
+      });
+      return;
+    }
+
+    openSubmitModal(milestone);
+  }
+
+  function handleSubmitted() {
+    setSubmitNotice({
+      type: "success",
+      text: "Work submitted successfully. The client review window has started.",
+    });
+    setReloadKey((key) => key + 1);
+  }
 
   const project = detailData.dealRoom;
   const milestones = project?.milestones || [];
@@ -219,7 +290,11 @@ export default function FreelancerDealRoomDetail({ projectId }) {
                 Message Client
               </Link>
 
-              <button className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#6f2e1c] px-5 text-sm font-black text-white shadow-lg shadow-[#6f2e1c]/20 transition hover:bg-[#5b2416]">
+              <button
+                type="button"
+                onClick={openFirstSubmitableMilestone}
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#6f2e1c] px-5 text-sm font-black text-white shadow-lg shadow-[#6f2e1c]/20 transition hover:bg-[#5b2416]"
+              >
                 <UploadCloud size={18} />
                 Submit Work
               </button>
@@ -329,6 +404,15 @@ export default function FreelancerDealRoomDetail({ projectId }) {
             </div>
           </div>
 
+          <MilestonePlanPanel
+            projectId={projectId}
+            viewerId={detailData.viewerId}
+            projectStatus={project.status}
+            projectBudget={project.budget}
+            projectDeadline={project.deadline}
+            onPlanChanged={() => setReloadKey((key) => key + 1)}
+          />
+
           <div className="rounded-[2rem] border border-[#eadfd2] bg-white/80 p-6 shadow-sm">
             <div className="mb-5 flex items-center justify-between">
               <div>
@@ -345,6 +429,52 @@ export default function FreelancerDealRoomDetail({ projectId }) {
               <ListChecksIcon />
             </div>
 
+            {submitNotice && (
+              <div
+                role="status"
+                className={`mb-4 rounded-2xl border p-4 text-sm font-bold ${
+                  submitNotice.type === "error"
+                    ? "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
+                    : "border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]"
+                }`}
+              >
+                {submitNotice.text}
+              </div>
+            )}
+
+            {disputeNotice && (
+              <div
+                role="status"
+                className="mb-4 flex items-start gap-3 rounded-2xl border border-[#fecaca] bg-[#fef2f2] p-4"
+              >
+                <ShieldAlert
+                  size={18}
+                  className="mt-0.5 shrink-0 text-[#b91c1c]"
+                />
+
+                <div className="flex-1">
+                  <p className="text-sm font-black text-[#b91c1c]">
+                    Disputes are not available yet
+                  </p>
+
+                  <p className="mt-1 text-sm leading-5 text-[#7c3a2e]">
+                    {disputeNotice.title} cannot be disputed in this MVP.
+                    Dispute filing and adjudication have no backend yet, so no
+                    dispute record was created and no milestone data changed.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setDisputeNotice(null)}
+                  aria-label="Dismiss dispute notice"
+                  className="rounded-lg p-1 text-[#b91c1c] transition hover:bg-[#fee2e2]"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            )}
+
             <div className="space-y-4">
               {milestones.map((milestone) => (
                 <article
@@ -354,6 +484,12 @@ export default function FreelancerDealRoomDetail({ projectId }) {
                   <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
                     <div>
                       <StatusBadge status={milestone.status} />
+
+                      {milestone.planItemId && (
+                        <p className="mt-2 inline-flex rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] text-[#047857]">
+                          From agreed plan
+                        </p>
+                      )}
 
                       <h3 className="mt-3 text-lg font-black tracking-[-0.03em] text-[#24130c]">
                         {milestone.title}
@@ -378,18 +514,35 @@ export default function FreelancerDealRoomDetail({ projectId }) {
                   <div className="mt-5 flex flex-wrap gap-3">
                     {(milestone.status === "IN_PROGRESS" ||
                       milestone.status === "REVISION_REQUESTED") && (
-                      <button className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#6f2e1c] px-5 text-sm font-black text-white transition hover:bg-[#5b2416]">
+                      <button
+                        type="button"
+                        onClick={() => openSubmitModal(milestone)}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#6f2e1c] px-5 text-sm font-black text-white transition hover:bg-[#5b2416]"
+                      >
                         <UploadCloud size={17} />
                         Submit Work
                       </button>
                     )}
 
-                    <button className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#eadfd2] bg-white px-5 text-sm font-black text-[#6f2e1c] transition hover:bg-[#fff7ed]">
+                    <button
+                      type="button"
+                      onClick={() => setDetailMilestone(milestone)}
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#eadfd2] bg-white px-5 text-sm font-black text-[#6f2e1c] transition hover:bg-[#fff7ed]"
+                    >
                       View Details
                     </button>
 
                     {milestone.status !== "APPROVED" && (
-                      <button className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-5 text-sm font-black text-[#b91c1c] transition hover:bg-[#fee2e2]">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDisputeNotice({
+                            id: milestone.id,
+                            title: milestone.title,
+                          })
+                        }
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-5 text-sm font-black text-[#b91c1c] transition hover:bg-[#fee2e2]"
+                      >
                         <ShieldAlert size={17} />
                         Raise Dispute
                       </button>
@@ -490,6 +643,110 @@ export default function FreelancerDealRoomDetail({ projectId }) {
           </div>
         </aside>
       </section>
+
+      {detailMilestone && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#24130c]/50 p-4"
+          role="presentation"
+          onClick={() => setDetailMilestone(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="milestone-detail-title"
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[2rem] border border-[#eadfd2] bg-[#fffaf3] p-6 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <StatusBadge status={detailMilestone.status} />
+
+                <h2
+                  id="milestone-detail-title"
+                  className="mt-3 text-2xl font-black tracking-[-0.04em] text-[#24130c]"
+                >
+                  {detailMilestone.title}
+                </h2>
+
+                <p className="mt-1 text-sm font-semibold text-[#9b7a64]">
+                  {project.title}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setDetailMilestone(null)}
+                aria-label="Close milestone details"
+                className="rounded-xl border border-[#eadfd2] bg-white p-2 text-[#6f2e1c] transition hover:bg-[#fff7ed]"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="mt-5 text-sm leading-6 text-[#7c6858]">
+              {detailMilestone.description ||
+                "No milestone description available."}
+            </p>
+
+            <dl className="mt-6 grid gap-3 sm:grid-cols-2">
+              {[
+                ["Milestone value", detailMilestone.amountDisplay],
+                ["Due date", detailMilestone.dueDateDisplay],
+                ["Created", projectDate(detailMilestone.createdAt)],
+                ["Last updated", projectDate(detailMilestone.updatedAt)],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="rounded-2xl border border-[#eadfd2] bg-white p-4"
+                >
+                  <dt className="text-[11px] font-black uppercase tracking-[0.16em] text-[#9b7a64]">
+                    {label}
+                  </dt>
+
+                  <dd className="mt-1 text-sm font-black text-[#24130c]">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="mt-4 space-y-2">
+              {detailMilestone.planItemId && (
+                <p className="rounded-xl bg-[#fff7ed] px-4 py-3 text-xs font-bold text-[#b45309]">
+                  Included in the agreed milestone plan.
+                </p>
+              )}
+
+              {detailMilestone.rawStatus &&
+                detailMilestone.rawStatus !== detailMilestone.status && (
+                  <p className="rounded-xl bg-[#f8fafc] px-4 py-3 text-xs font-bold text-[#64748b]">
+                    Recorded status: {detailMilestone.rawStatus}
+                  </p>
+                )}
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setDetailMilestone(null)}
+                className="inline-flex h-11 items-center justify-center rounded-xl bg-[#6f2e1c] px-5 text-sm font-black text-white transition hover:bg-[#5b2416]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <FreelancerSubmitWorkModal
+        open={submitModalOpen}
+        milestone={submitMilestone}
+        onClose={() => {
+          setSubmitModalOpen(false);
+          setSubmitMilestone(null);
+        }}
+        onSubmitted={handleSubmitted}
+      />
     </div>
   );
 }

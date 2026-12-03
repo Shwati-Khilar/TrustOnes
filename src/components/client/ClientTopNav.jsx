@@ -21,6 +21,7 @@ const pageTitles = [
   ["/client/offers", "Offers"],
   ["/client/projects/create", "Post a Project"],
   ["/client/projects", "Projects"],
+  ["/client/deal-rooms", "Deal Rooms"],
   ["/client/notifications", "Notifications"],
   ["/client/messages", "Messages"],
   ["/client/disputes", "Disputes"],

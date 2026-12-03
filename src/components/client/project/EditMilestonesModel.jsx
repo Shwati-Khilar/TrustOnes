@@ -87,11 +87,11 @@ export default function EditMilestonesModel({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-2xl rounded-[28px] border border-[#eadfd2] bg-white p-7 shadow-xl">
+      <div className="w-full max-w-2xl rounded-[2rem] border border-[#eadfd2] bg-white p-6 shadow-xl">
 
         <div className="flex items-start justify-between gap-5">
           <div>
-            <h2 className="text-2xl font-semibold text-[#24130c]">
+            <h2 className="text-xl font-black tracking-[-0.03em] text-[#24130c]">
               
               Edit Milestone
             </h2>
@@ -165,7 +165,7 @@ export default function EditMilestonesModel({
               onChange={handleChange}
               required
               placeholder="Example: Complete frontend development"
-              className="mt-2 w-full rounded-xl border border-[#eadfd2] px-4 py-3 outline-none focus:border-[#8B5A2B]"
+              className="mt-2 h-12 w-full rounded-2xl border border-[#eadfd2] px-4 text-sm font-semibold outline-none focus:border-[#8B5A2B]"
             />
           </div>
 
@@ -181,7 +181,7 @@ export default function EditMilestonesModel({
               required
               rows={4}
               placeholder="Describe the expected deliverable."
-              className="mt-2 w-full resize-none rounded-xl border border-[#eadfd2] px-4 py-3 outline-none focus:border-[#8B5A2B]"
+              className="mt-2 w-full resize-none rounded-2xl border border-[#eadfd2] px-4 py-3 text-sm font-semibold outline-none focus:border-[#8B5A2B]"
             />
           </div>
 
@@ -200,7 +200,7 @@ export default function EditMilestonesModel({
                 min="1"
                 max={remainingAmount + Number(milestone.amount)}
                 placeholder="2000"
-                className="mt-2 w-full rounded-xl border border-[#eadfd2] px-4 py-3 outline-none focus:border-[#8B5A2B]"
+                className="mt-2 h-12 w-full rounded-2xl border border-[#eadfd2] px-4 text-sm font-semibold outline-none focus:border-[#8B5A2B]"
               />
             </div>
 
@@ -215,7 +215,7 @@ export default function EditMilestonesModel({
                 value={formData.dueDate}
                 onChange={handleChange}
                 required
-                className="mt-2 w-full rounded-xl border border-[#eadfd2] px-4 py-3 outline-none focus:border-[#8B5A2B]"
+                className="mt-2 h-12 w-full rounded-2xl border border-[#eadfd2] px-4 text-sm font-semibold outline-none focus:border-[#8B5A2B]"
               />
             </div>
           </div>
@@ -225,7 +225,7 @@ export default function EditMilestonesModel({
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-xl border border-[#eadfd2] px-5 py-3 text-[#6f2e1c]"
+              className="h-11 rounded-2xl border border-[#eadfd2] px-5 text-sm font-black text-[#6f2e1c]"
             >
               Cancel
             </button>
@@ -236,7 +236,7 @@ export default function EditMilestonesModel({
                 submitting ||
                 remainingAmount <= 0
               }
-              className="rounded-xl bg-[#6f2e1c] px-6 py-3 text-white hover:bg-[#6D4120] disabled:cursor-not-allowed disabled:opacity-60"
+              className="h-11 rounded-2xl bg-[#6f2e1c] px-5 text-sm font-black text-white hover:bg-[#6D4120] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting
                 ? "Updating..."

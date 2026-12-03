@@ -7,26 +7,37 @@ import { useState } from "react";
 import {
   Bell, Mail as MailIcon,
   FolderKanban,
+  Handshake,
   LayoutDashboard,
   LogOut,
   MessageSquare,
   Settings,
-  Shield,
   ShieldAlert,
   Star,
   UserRound,
+  Wallet,
 } from "lucide-react";
+import SidebarBadge from "@/components/navigation/SidebarBadge";
 
+// Same order as the freelancer portal for the pages a client has. The Wallet entry
+// keeps the existing escrow page until a dedicated client wallet page exists, and
+// Milestones is added once its page exists.
 const navItems = [
   { label: "Dashboard", href: "/client/dashboard", icon: LayoutDashboard },
-  { label: "Projects", href: "/client/projects", icon: FolderKanban },
   { label: "Freelancers", href: "/client/freelancers", icon: UserRound },
+  { label: "Projects", href: "/client/projects", icon: FolderKanban },
   { label: "Invitations and proposals", href: "/client/offers", icon: MailIcon },
-  { label: "Notifications", href: "/client/notifications", icon: Bell },
-  { label: "Messages", href: "/client/messages", icon: MessageSquare },
-  { label: "Disputes", href: "/client/disputes", icon: ShieldAlert },
-  { label: "Escrow", href: "/client/escrow", icon: Shield },
+  { label: "Deal Rooms", href: "/client/deal-rooms", icon: Handshake },
+  { label: "Messages", href: "/client/messages", icon: MessageSquare, badgeKey: "messages" },
+  { label: "Disputes", href: "/client/disputes", icon: ShieldAlert, badgeKey: "disputes" },
+  { label: "Wallet", href: "/client/escrow", icon: Wallet },
   { label: "Reviews", href: "/client/reviews", icon: Star },
+  {
+    label: "Notifications",
+    href: "/client/notifications",
+    icon: Bell,
+    badgeKey: "notifications",
+  },
   { label: "Profile", href: "/client/profile", icon: UserRound },
   { label: "Settings", href: "/client/settings", icon: Settings },
 ];
@@ -42,7 +53,9 @@ function getInitial(name, email) {
   return value.charAt(0).toUpperCase();
 }
 
-export default function ClientSidebar({ user }) {
+// Counts are supplied by the client layout once their own sources exist, so the
+// sidebar never guesses a number and the badge simply hides while the count is 0.
+export default function ClientSidebar({ user, badgeCounts = {} }) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -111,13 +124,18 @@ export default function ClientSidebar({ user }) {
 
                 <span>{item.label}</span>
               </span>
+
+              <SidebarBadge
+                count={item.badgeKey ? badgeCounts[item.badgeKey] : 0}
+                active={active}
+              />
             </Link>
           );
         })}
       </nav>
 
       <div className="mt-8 rounded-3xl bg-gradient-to-br from-[#3a170e] to-[#7c341d] p-5 text-white shadow-xl shadow-[#7c341d]/20">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#f4b454]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/55">
           Trust Score
         </p>
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bell,
   FolderKanban,
@@ -19,6 +19,7 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
+import SidebarBadge from "@/components/navigation/SidebarBadge";
 
 const navItems = [
   {
@@ -102,15 +103,6 @@ function isActivePath(pathname, href) {
   return pathname.startsWith(`${href}/`);
 }
 
-function formatBadge(value) {
-  const count = Number(value || 0);
-
-  if (count <= 0) return "";
-  if (count > 99) return "99+";
-
-  return String(count);
-}
-
 export default function FreelancerSidebar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -188,14 +180,6 @@ export default function FreelancerSidebar() {
     };
   }, []);
 
-  const navItemsWithBadges = useMemo(() => {
-    return navItems.map((item) => ({
-      ...item,
-      badge:
-        item.badgeKey ? formatBadge(badgeCounts[item.badgeKey]) : "",
-    }));
-  }, [badgeCounts]);
-
   async function handleLogout() {
     try {
       setLoggingOut(true);
@@ -238,7 +222,7 @@ export default function FreelancerSidebar() {
       </div>
 
       <nav className="space-y-1.5">
-        {navItemsWithBadges.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActivePath(pathname, item.href);
 
@@ -262,17 +246,10 @@ export default function FreelancerSidebar() {
                 <span>{item.label}</span>
               </span>
 
-              {item.badge && (
-                <span
-                  className={`flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-[11px] font-black ${
-                    active
-                      ? "bg-white/20 text-white"
-                      : "bg-[#eadfd2] text-[#7a4a34]"
-                  }`}
-                >
-                  {item.badge}
-                </span>
-              )}
+              <SidebarBadge
+                count={item.badgeKey ? badgeCounts[item.badgeKey] : 0}
+                active={active}
+              />
             </Link>
           );
         })}

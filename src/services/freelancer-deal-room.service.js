@@ -27,7 +27,22 @@ function formatShortDate(value) {
   }).format(new Date(value));
 }
 
-function getDealRoomHealth(project) {
+// A submitted plan is outstanding work for the freelancer: it has to be acknowledged or revised
+// in the deal room. Without this the dashboard reported the room as idle while a plan waited.
+function planActionFor(project, freelancerId) {
+  const plan = (project.planVersions || []).find((version) =>
+    ["AWAITING_ACKNOWLEDGEMENT", "CHANGES_REQUESTED"].includes(version.status)
+  );
+  if (!plan) return null;
+
+  const authored = plan.createdById === freelancerId;
+  if (plan.status === "AWAITING_ACKNOWLEDGEMENT" && !authored) return { plan, action: "review" };
+  if (plan.status === "CHANGES_REQUESTED" && authored) return { plan, action: "revise" };
+
+  return null;
+}
+
+function getDealRoomHealth(project, freelancerId) {
   const milestones = project.milestones || [];
 
   const rejected = milestones.some((milestone) => milestone.status === "REJECTED");
@@ -35,6 +50,8 @@ function getDealRoomHealth(project) {
 
   const submitted = milestones.some((milestone) => milestone.status === "SUBMITTED");
   if (submitted) return "WAITING_CLIENT";
+
+  if (planActionFor(project, freelancerId)) return "NEEDS_ATTENTION";
 
   const inProgress = milestones.some(
     (milestone) => milestone.status === "IN_PROGRESS"
@@ -48,8 +65,14 @@ function getDealRoomHealth(project) {
   return "READY";
 }
 
-function getNextAction(project) {
+function getNextAction(project, freelancerId) {
   const milestones = project.milestones || [];
+
+  const planAction = planActionFor(project, freelancerId);
+  if (planAction) {
+    const verb = planAction.action === "review" ? "Review" : "Revise";
+    return `${verb} milestone plan v${planAction.plan.version}`;
+  }
 
   const rejected = milestones.find((milestone) => milestone.status === "REJECTED");
   if (rejected) return `Revise ${rejected.title}`;
@@ -132,7 +155,7 @@ function calculateMilestoneSummary(milestones) {
   };
 }
 
-function mapDealRoom(project) {
+function mapDealRoom(project, freelancerId) {
   const milestoneSummary = calculateMilestoneSummary(project.milestones || []);
   const acceptedProposal = project.proposals?.[0] || null;
 
@@ -169,8 +192,8 @@ function mapDealRoom(project) {
       : null,
 
     milestoneSummary,
-    health: getDealRoomHealth(project),
-    nextAction: getNextAction(project),
+    health: getDealRoomHealth(project, freelancerId),
+    nextAction: getNextAction(project, freelancerId),
 
     milestones: (project.milestones || []).map((milestone) => ({
       id: milestone.id,
@@ -290,6 +313,10 @@ export async function getFreelancerDealRooms(freelancerId, filters = {}) {
             status: true,
           },
         },
+
+        planVersions: {
+          select: { id: true, version: true, status: true, createdById: true },
+        },
       },
     }),
 
@@ -364,7 +391,7 @@ export async function getFreelancerDealRooms(freelancerId, filters = {}) {
       approvedAmount: Number(approvedAmount._sum.amount || 0),
       approvedAmountDisplay: formatCurrency(approvedAmount._sum.amount),
     },
-    dealRooms: dealRooms.map(mapDealRoom),
+    dealRooms: dealRooms.map((project) => mapDealRoom(project, freelancerId)),
   };
 }
 
@@ -501,9 +528,14 @@ export async function getFreelancerDealRoomDetail(freelancerId, projectId) {
           amount: true,
           dueDate: true,
           status: true,
+          planItemId: true,
           createdAt: true,
           updatedAt: true,
         },
+      },
+
+      planVersions: {
+        select: { id: true, version: true, status: true, createdById: true },
       },
     },
   });
@@ -513,9 +545,11 @@ export async function getFreelancerDealRoomDetail(freelancerId, projectId) {
   }
 
   const acceptedProposal = project.proposals?.[0] || null;
-  const dealRoom = mapDealRoom(project);
+  const dealRoom = mapDealRoom(project, freelancerId);
 
   return {
+    // The viewer is always the authenticated freelancer this detail is scoped to.
+    viewerId: freelancerId,
     dealRoom: {
       ...dealRoom,
       summary: project.description,
@@ -540,6 +574,7 @@ export async function getFreelancerDealRoomDetail(freelancerId, projectId) {
         dueDateShortDisplay: formatShortDate(milestone.dueDate),
         status: mapDetailMilestoneStatus(milestone.status),
         rawStatus: milestone.status,
+        planItemId: milestone.planItemId,
         createdAt: milestone.createdAt.toISOString(),
         updatedAt: milestone.updatedAt.toISOString(),
       })),

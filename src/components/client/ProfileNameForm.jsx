@@ -23,9 +23,9 @@ export default function ProfileNameForm({ name }) {
   return <form onSubmit={save} className="mt-6 space-y-3">
     <label className="block text-sm font-bold">Full name
       <input name="name" defaultValue={name} required minLength={2} maxLength={80}
-        className="mt-2 w-full rounded-2xl border border-[#eadfd2] px-4 py-3" />
+        className="mt-2 h-12 w-full rounded-2xl border border-[#eadfd2] px-4 text-sm font-semibold" />
     </label>
-    <button disabled={busy} className="rounded-xl bg-[#6f2e1c] px-4 py-2 font-bold text-white">{busy ? "Saving..." : "Save name"}</button>
+    <button disabled={busy} className="h-11 rounded-xl bg-[#6f2e1c] px-5 text-sm font-black text-white">{busy ? "Saving..." : "Save name"}</button>
     <p role="status" className="text-sm">{message}</p>
   </form>;
 }

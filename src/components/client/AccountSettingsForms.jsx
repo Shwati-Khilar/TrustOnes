@@ -5,8 +5,8 @@ import { signOut } from "next-auth/react";
 import { ticketTypes } from "@/lib/support-options";
 
 const panel = "space-y-4 rounded-[2rem] border border-[#eadfd2] bg-white/80 p-6 shadow-sm";
-const inputStyle = "mt-1 block w-full rounded-xl border border-[#eadfd2] px-4 py-3";
-const buttonStyle = "rounded-xl bg-[#6f2e1c] px-5 py-3 font-bold text-white disabled:opacity-60";
+const inputStyle = "mt-2 block h-12 w-full rounded-2xl border border-[#eadfd2] px-4 text-sm font-semibold";
+const buttonStyle = "h-12 rounded-2xl bg-[#6f2e1c] px-5 text-sm font-black text-white disabled:opacity-60";
 
 async function submit(path, method, payload) {
   const response = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });

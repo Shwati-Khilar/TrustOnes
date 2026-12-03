@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -101,7 +101,9 @@ export default function FreelancerSubmitWorkModal({
   const [submissionInfo, setSubmissionInfo] = useState(null);
   const [loadingInfo, setLoadingInfo] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [succeeded, setSucceeded] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
+  const alertRef = useRef(null);
 
   useEffect(() => {
     if (!open || !milestone?.id) return;
@@ -111,6 +113,7 @@ export default function FreelancerSubmitWorkModal({
     async function loadSubmissionInfo() {
       try {
         setLoadingInfo(true);
+        setSucceeded(false);
         setMessage({ type: "", text: "" });
         setForm({
           ...initialForm,
@@ -155,6 +158,12 @@ export default function FreelancerSubmitWorkModal({
     };
   }, [open, milestone]);
 
+  useEffect(() => {
+    if (!message.text) return;
+
+    alertRef.current?.scrollIntoView({ block: "nearest" });
+  }, [message.text]);
+
   if (!open) return null;
 
   function updateField(field, value) {
@@ -193,6 +202,8 @@ export default function FreelancerSubmitWorkModal({
   }
 
   async function submitWork() {
+    if (submitting || succeeded) return;
+
     try {
       setSubmitting(true);
       setMessage({ type: "", text: "" });
@@ -227,6 +238,7 @@ export default function FreelancerSubmitWorkModal({
         throw new Error(result.message || "Unable to submit work.");
       }
 
+      setSucceeded(true);
       setMessage({
         type: "success",
         text: "Work submitted successfully. Client review window has started.",
@@ -269,6 +281,20 @@ export default function FreelancerSubmitWorkModal({
               <p className="mt-2 text-sm font-semibold text-[#7c6858]">
                 {milestone?.title || "Selected milestone"}
               </p>
+
+              {message.text && (
+                <div
+                  ref={alertRef}
+                  role="alert"
+                  className={`mt-3 rounded-2xl border p-3 text-sm font-bold ${
+                    message.type === "error"
+                      ? "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
+                      : "border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]"
+                  }`}
+                >
+                  {message.text}
+                </div>
+              )}
             </div>
 
             <button
@@ -282,18 +308,6 @@ export default function FreelancerSubmitWorkModal({
         </div>
 
         <div className="space-y-5 p-5 sm:p-6">
-          {message.text && (
-            <div
-              className={`rounded-2xl border p-4 text-sm font-bold ${
-                message.type === "error"
-                  ? "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
-                  : "border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]"
-              }`}
-            >
-              {message.text}
-            </div>
-          )}
-
           {loadingInfo && (
             <div className="rounded-2xl border border-[#eadfd2] bg-white p-4 text-sm font-bold text-[#7c6858]">
               Loading submission rules...
@@ -633,7 +647,7 @@ export default function FreelancerSubmitWorkModal({
             <button
               type="button"
               onClick={submitWork}
-              disabled={!canSubmit || submitting || loadingInfo}
+              disabled={!canSubmit || submitting || succeeded || loadingInfo}
               className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#6f2e1c] px-6 text-sm font-black text-white shadow-lg shadow-[#6f2e1c]/20 transition hover:bg-[#5b2416] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? (
